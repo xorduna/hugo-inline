@@ -1,0 +1,61 @@
+{{ define "main" }}
+<section class="hero">
+  {{- with .Params.hero }}
+  <img class="hero-img" src="{{ .image | relURL }}" alt="{{ .alt }}" data-cms="hero.image">
+  {{- end }}
+  <div class="hero-text container">
+    <h1 data-cms="title">{{ .Title }}</h1>
+    <p class="lead" data-cms="description">{{ .Description }}</p>
+    {{- with .Params.hero.cta_label }}
+    <a class="btn" href="{{ "tours/" | relURL }}" data-cms="hero.cta_label">{{ . }}</a>
+    {{- end }}
+  </div>
+</section>
+
+<section class="container section about">
+  <div class="prose" data-cms="about">{{ .Params.about | markdownify }}</div>
+</section>
+
+{{- with site.GetPage "/services" }}
+<section class="container section">
+  <h2 data-cms="services_title">{{ $.Params.services_title }}</h2>
+  <div class="grid">
+    {{- range .Pages.ByWeight }}{{ partial "card.html" . }}{{ end }}
+  </div>
+</section>
+{{- end }}
+
+<section class="container section">
+  <h2 data-cms="tours_title">{{ .Params.tours_title }}</h2>
+  <div class="grid">
+    {{- range first 3 (where site.RegularPages "Section" "tours").ByWeight }}{{ partial "card.html" . }}{{ end }}
+  </div>
+</section>
+
+{{- /* Testimonials are headless pages: no URL of their own, so they are marked with their file. */}}
+{{- with site.GetPage "/testimonials" }}
+<section class="testimonials">
+  <div class="container section">
+    <h2 data-cms="testimonials_title">{{ $.Params.testimonials_title }}</h2>
+    <div class="grid">
+      {{- range where .Pages.ByWeight "Params.featured" true }}
+      <figure class="quote" data-cms-file="{{ .File.Path }}">
+        <div class="stars" data-cms="rating">{{ strings.Repeat (int .Params.rating) "★" }}</div>
+        <blockquote data-cms="quote">{{ .Params.quote }}</blockquote>
+        <figcaption><strong data-cms="name">{{ .Params.name }}</strong> · <span data-cms="from">{{ .Params.from }}</span></figcaption>
+      </figure>
+      {{- end }}
+    </div>
+  </div>
+</section>
+{{- end }}
+
+{{- if .Params.show_news }}
+<section class="container section">
+  <h2 data-cms="news_title">{{ .Params.news_title }}</h2>
+  <div class="grid">
+    {{- range first 3 (where site.RegularPages "Section" "news").ByDate.Reverse }}{{ partial "card.html" . }}{{ end }}
+  </div>
+</section>
+{{- end }}
+{{ end }}

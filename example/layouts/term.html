@@ -1,0 +1,7 @@
+{{ define "main" }}
+{{- /* A term page has no file: its title is not editable, but each card is. */}}
+<section class="container section">
+  <h1>#{{ .Title }}</h1>
+  <div class="grid">{{ range .Pages }}{{ partial "card.html" . }}{{ end }}</div>
+</section>
+{{ end }}

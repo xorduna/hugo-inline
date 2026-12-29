@@ -1,0 +1,7 @@
+{{- /* Returns the URL of an image value: a page resource (bundle) or a static path. */ -}}
+{{- $src := "" -}}
+{{- with .value -}}
+  {{- $src = . | relURL -}}
+  {{- with $.page.Resources.Get . }}{{ $src = .RelPermalink }}{{ end -}}
+{{- end -}}
+{{- return $src -}}

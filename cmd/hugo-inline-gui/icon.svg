@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b7cf0"/>
+      <stop offset="1" stop-color="#1a4fb8"/>
+    </linearGradient>
+  </defs>
+  <!-- macOS icon grid: 824px rounded square centred on a 1024 canvas -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+  <!-- browser window -->
+  <rect x="210" y="250" width="604" height="500" rx="36" fill="#ffffff"/>
+  <path d="M210 286a36 36 0 0 1 36-36h532a36 36 0 0 1 36 36v54H210z" fill="#e6ebf3"/>
+  <circle cx="262" cy="295" r="14" fill="#ff5f57"/>
+  <circle cx="308" cy="295" r="14" fill="#febc2e"/>
+  <circle cx="354" cy="295" r="14" fill="#28c840"/>
+  <!-- page content: a dashed editable title and text lines -->
+  <rect x="262" y="392" width="360" height="64" rx="6" fill="none" stroke="#3b7cf0" stroke-width="8" stroke-dasharray="22 14"/>
+  <rect x="284" y="412" width="240" height="24" rx="6" fill="#1f2328"/>
+  <rect x="262" y="498" width="420" height="22" rx="11" fill="#c9d1dc"/>
+  <rect x="262" y="546" width="360" height="22" rx="11" fill="#c9d1dc"/>
+  <rect x="262" y="594" width="300" height="22" rx="11" fill="#c9d1dc"/>
+  <!-- pencil -->
+  <g transform="translate(700 600) rotate(45)">
+    <rect x="-40" y="-190" width="80" height="250" rx="10" fill="#ffb02e"/>
+    <rect x="-40" y="-190" width="80" height="50" rx="10" fill="#ff6b8b"/>
+    <rect x="-40" y="-150" width="80" height="18" fill="#d9dee6"/>
+    <path d="M-40 60h80l-40 80z" fill="#f5d9b0"/>
+    <path d="M-14 112h28l-14 28z" fill="#1f2328"/>
+  </g>
+</svg>

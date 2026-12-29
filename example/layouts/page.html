@@ -1,0 +1,21 @@
+{{ define "main" }}
+<article class="container narrow section">
+  <h1 data-cms="title">{{ .Title }}</h1>
+  {{- with .Params.subtitle }}
+  <p class="lead" data-cms="subtitle">{{ . }}</p>
+  {{- end }}
+  {{- if eq .Section "news" }}
+  <p class="meta">
+    <time data-cms="date">{{ .Date.Format "2 January 2006" }}</time>
+    {{- with .Params.tags }} · <span data-cms="tags">{{ range $i, $t := . }}{{ if $i }}, {{ end }}<a href="{{ "tags/" | relURL }}{{ $t | urlize }}/">#{{ $t }}</a>{{ end }}</span>{{ end }}
+  </p>
+  {{- end }}
+  {{- with .Params.price }}
+  <p class="price" data-cms="price">from €{{ . }}</p>
+  {{- end }}
+  {{- with partial "image-src.html" (dict "page" . "value" .Params.image) }}
+  <img class="wide" src="{{ . }}" alt="{{ $.Params.image_alt | default $.Title }}" data-cms="image">
+  {{- end }}
+  <div class="prose" data-cms-body>{{ .Content }}</div>
+</article>
+{{ end }}

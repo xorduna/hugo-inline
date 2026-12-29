@@ -1,0 +1,17 @@
+{{ define "main" }}
+<section class="container section">
+  <h1 data-cms="title">{{ .Title }}</h1>
+  {{- with .Description }}
+  <p class="lead" data-cms="description">{{ . }}</p>
+  {{- end }}
+  {{- with .Params.intro }}
+  <p data-cms="intro">{{ . }}</p>
+  {{- end }}
+  {{- with .Content }}
+  <div class="prose" data-cms-body>{{ . }}</div>
+  {{- end }}
+  <div class="grid">
+    {{- range .RegularPagesRecursive.ByWeight }}{{ partial "card.html" . }}{{ end }}
+  </div>
+</section>
+{{ end }}

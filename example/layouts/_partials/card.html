@@ -1,0 +1,36 @@
+{{- /* A card for any page. data-cms-page makes the marks inside edit that page's file. */ -}}
+<article class="card" data-cms-page="{{ .RelPermalink }}">
+  {{- with partial "image-src.html" (dict "page" . "value" .Params.image) }}
+  <a href="{{ $.RelPermalink }}" class="card-img">
+    <img src="{{ . }}" alt="{{ $.Params.image_alt | default $.Title }}" loading="lazy" data-cms="image">
+  </a>
+  {{- end }}
+  <div class="card-body">
+    {{- with .Params.ribbon }}
+    <span class="ribbon" data-cms="ribbon">{{ . }}</span>
+    {{- end }}
+    <h3><a href="{{ .RelPermalink }}" data-cms="title">{{ .Title }}</a></h3>
+    {{- if eq .Section "news" }}
+    <time class="meta" data-cms="date">{{ .Date.Format "2 January 2006" }}</time>
+    {{- end }}
+    {{- with .Params.short_description }}
+    <p data-cms="short_description">{{ . }}</p>
+    {{- else }}
+      {{- with .Params.summary }}
+    <p data-cms="summary">{{ . }}</p>
+      {{- else }}
+        {{- with .Params.description }}
+    <p data-cms="description">{{ . }}</p>
+        {{- end }}
+      {{- end }}
+    {{- end }}
+    <div class="card-foot">
+      {{- with .Params.duration }}
+      <span class="meta" data-cms="duration">{{ . }}</span>
+      {{- end }}
+      {{- with .Params.price }}
+      <span class="price" data-cms="price">from €{{ . }}</span>
+      {{- end }}
+    </div>
+  </div>
+</article>

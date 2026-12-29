@@ -1,0 +1,32 @@
+baseURL = "https://example.org/"
+languageCode = "en"
+title = "Walk the City"
+
+[params]
+  footer = "Walk the City · Example site for hugo-inline · Placeholder images"
+
+[taxonomies]
+  tag = "tags"
+
+[menus]
+  [[menus.main]]
+    name = "Tours"
+    pageRef = "/tours"
+    weight = 10
+  [[menus.main]]
+    name = "Services"
+    pageRef = "/services"
+    weight = 20
+  [[menus.main]]
+    name = "News"
+    pageRef = "/news"
+    weight = 30
+  [[menus.main]]
+    name = "About"
+    pageRef = "/about"
+    weight = 40
+  [[menus.main]]
+    name = "Legacy (TOML)"
+    pageRef = "/legacy"
+    weight = 50
+

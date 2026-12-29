@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hugocms – editor panel mockup (reference only)</title>
+<!--
+  STATIC UI REFERENCE for the hugocms PoC. Not production code.
+  Left: a rendered Hugo tour page in edit mode (overlay boxes + blue chips).
+  Right: the single side panel for the page's file, with collapsible sections.
+  Try: click a blue chip (opens + scrolls to its section), type in the price inputs,
+  click "Canviar" in the Image section (image picker view), toggle sections.
+  UI copy is Catalan here; the real app ships en + ca locales.
+-->
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;color:#1F1F1F;background:#fff}
+.layout{display:flex;align-items:flex-start;min-height:100vh}
+.page{flex:1;min-width:0;padding:48px 40px 140px}
+.wrap{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+/* overlay: in the real app these are drawn in a Shadow DOM layer positioned from getBoundingClientRect */
+.cms-f{position:relative;border-radius:6px;outline:1.5px dashed #93B4F5;outline-offset:6px}
+.cms-f:hover,.cms-f.act{outline:2px solid #2563EB}
+.cms-btn{position:absolute;top:-20px;right:-10px;height:30px;padding:0 11px;border:0;border-radius:999px;background:#2563EB;color:#fff;font:500 12px ui-monospace,Menlo,monospace;cursor:pointer;box-shadow:0 2px 10px rgba(37,99,235,.35);z-index:5}
+.ph{background:#E4DED5;display:flex;align-items:center;justify-content:center;color:#5F594F;font:12px ui-monospace,Menlo,monospace;border-radius:8px}
+/* panel */
+aside{width:440px;flex:none;position:sticky;top:0;height:100vh;background:#fff;box-shadow:-12px 0 40px rgba(17,24,39,.12);display:flex;flex-direction:column}
+.ph-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid #E5E7EB}
+.scroll{flex:1;overflow:auto}
+.grp{padding:14px 20px 6px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#6B7280;background:#F9FAFB;border-bottom:1px solid #E5E7EB}
+.sec{border-bottom:1px solid #E5E7EB}
+.sec.focus{background:#EFF6FF}
+.sh{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;padding:0 20px;border:0;background:transparent;cursor:pointer;text-align:left;font:600 14px Inter,sans-serif;color:#111827}
+.sh .chev{transition:transform .15s}
+.sec.open .chev{transform:rotate(180deg)}
+.sb{display:none;flex-direction:column;gap:14px;padding:4px 20px 20px}
+.sec.open .sb{display:flex}
+.keys{font:400 11px ui-monospace,Menlo,monospace;color:#4B5563}
+.lab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:600 12px ui-monospace,Menlo,monospace;color:#374151;margin-bottom:6px}
+.in{width:100%;font:14px Inter,sans-serif;color:#111827;padding:9px 11px;border:1px solid #D1D5DB;border-radius:8px;background:#fff}
+.in:focus{outline:2px solid #2563EB;border-color:#2563EB}
+.row{display:flex;gap:6px;align-items:flex-start}
+.ic{width:32px;height:36px;flex:none;display:flex;align-items:center;justify-content:center;border:0;background:transparent;border-radius:6px;color:#4B5563;cursor:pointer}
+.ic:hover{background:#F3F4F6}
+.add{align-self:flex-start;height:32px;padding:0 10px;border:1px dashed #9CA3AF;border-radius:8px;background:#fff;font:500 12px Inter,sans-serif;color:#374151;cursor:pointer}
+.ghost{height:36px;padding:0 14px;border:1px solid #D1D5DB;background:#fff;border-radius:8px;font:500 13px Inter,sans-serif;color:#374151;cursor:pointer}
+.pri{height:36px;padding:0 16px;border:0;background:#2563EB;border-radius:8px;font:600 13px Inter,sans-serif;color:#fff;cursor:pointer}
+.chip{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;background:#F3F4F6;font:12px ui-monospace,Menlo,monospace;color:#374151;cursor:pointer;border:0}
+.chip.on{background:#DBEAFE;color:#1E3A8A}
+.tabs{display:flex;background:#E5E7EB;border-radius:8px;padding:3px}
+.tabs button{height:28px;padding:0 12px;border:0;border-radius:6px;background:transparent;font:500 12px Inter,sans-serif;cursor:pointer}
+.tabs button.on{background:#fff}
+.tile{display:flex;flex-direction:column;gap:6px;padding:6px;border:1px solid #E5E7EB;border-radius:10px;background:#fff;cursor:pointer;font:11px ui-monospace,Menlo,monospace;color:#374151;text-align:left}
+.tile:hover{border-color:#2563EB}
+.bar{position:fixed;left:24px;bottom:24px;z-index:20;display:flex;align-items:center;gap:12px;background:#111827;color:#F9FAFB;border-radius:14px;padding:8px 8px 8px 18px;box-shadow:0 12px 32px rgba(17,24,39,.3);font-size:13px}
+.hidden{display:none !important}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- ============ RENDERED HUGO PAGE (edit mode) ============ -->
+<div class="page"><div class="wrap">
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="cms-f" data-sec="head"><h1 style="margin:0;font-size:52px;font-weight:800;letter-spacing:-.02em;line-height:1.05">Old Town and Harbour Walk</h1><button class="cms-btn">title</button></div>
+    <div style="display:flex;gap:16px;align-items:center">
+      <div class="cms-f" data-sec="head"><span style="font-weight:500;letter-spacing:.18em">4 HOURS</span><button class="cms-btn">duration</button></div>
+      <div class="cms-f" data-sec="head"><span style="padding:4px 12px;border-radius:999px;background:#5B3A55;color:#fff;font-size:11px;font-weight:700;letter-spacing:.06em">TICKETS INCLUDED</span><button class="cms-btn">ribbon</button></div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:24px">
+    <div class="cms-f" data-sec="img" style="flex:1 1 340px"><div class="ph" style="aspect-ratio:1/1;border-radius:0">old-town-harbour.jpg</div><button class="cms-btn">image</button></div>
+    <!-- Booking box: the total is computed by the site's JS from data attributes.
+         The element is marked with data-cms-path="price" so the chip opens the raw fields. -->
+    <div style="flex:1 1 260px;background:#1A1A1A;color:#fff;padding:24px;display:flex;flex-direction:column;gap:14px;align-self:flex-start">
+      <div class="cms-f" data-sec="price"><div id="site-total" style="font-size:44px;font-weight:600">€395</div><div style="font-size:13px;color:#B5B5B5">per group · private tour *</div><button class="cms-btn">price</button></div>
+      <div style="font-size:11px;letter-spacing:.08em;color:#B5B5B5">NUMBER OF PEOPLE</div>
+      <div style="height:40px;background:#F1F0EC;color:#1F1F1F;display:flex;align-items:center;padding:0 12px">2</div>
+      <div class="cms-f" data-sec="cta"><div style="height:56px;background:#2E2E2E;display:flex;align-items:center;justify-content:center;letter-spacing:.06em">CHECK AVAILABILITY</div><button class="cms-btn">cta_label</button></div>
+    </div>
+  </div>
+
+  <div class="cms-f" data-sec="body"><div style="display:flex;flex-direction:column;gap:16px;font-size:17px;line-height:1.7"><p style="margin:0">Two of the city's greatest neighbourhoods, explored at a pace that lets you truly take them in…</p><p style="margin:0">Inside the cathedral, you'll discover the vision behind a building that took <strong>two centuries</strong> to complete…</p></div><button class="cms-btn">:body</button></div>
+
+  <div class="cms-f" data-sec="details" style="background:#F2F2EE;padding:28px"><div style="font-size:13px;letter-spacing:.1em;margin-bottom:14px">TOUR DETAILS</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:10px;line-height:1.55"><li>Discover two of the city’s most iconic neighbourhoods…</li><li>Step inside the cathedral…</li><li>Walk along the harbour front…</li></ul><button class="cms-btn">details</button></div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:24px">
+    <div class="cms-f" data-sec="incl" style="flex:1 1 280px;border:1px solid #E5E5E0;padding:24px"><div style="font-size:13px;font-weight:700;letter-spacing:.1em;margin-bottom:12px">INCLUDED</div><div style="display:flex;flex-direction:column;gap:8px">✓ Skip-the-line guided visit…<br>✓ Entrance tickets…<br>✓ Recommendations…</div><button class="cms-btn">included</button></div>
+    <div class="cms-f" data-sec="incl" style="flex:1 1 280px;border:1px solid #E5E5E0;padding:24px"><div style="font-size:13px;font-weight:700;letter-spacing:.1em;margin-bottom:12px">NOT INCLUDED</div>✕ Visit to the cathedral rooftop…<button class="cms-btn">not_included</button></div>
+  </div>
+</div></div>
+
+<!-- ============ SIDE PANEL: one panel per content file ============ -->
+<aside aria-label="hugocms editor">
+  <div class="ph-head">
+    <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
+      <span style="font-size:12px;color:#4B5563">Editant el fitxer</span>
+      <code style="font:600 12px ui-monospace,Menlo,monospace;overflow-wrap:anywhere">content/tours/seniors/old-town-and-harbour.md</code>
+    </div>
+    <button class="ic" aria-label="Tancar">✕</button>
+  </div>
+
+  <div class="scroll" id="scroll">
+    <!-- FORM VIEW -->
+    <div id="form">
+      <div class="grp">A la pàgina</div>
+
+      <div class="sec" id="sec-head"><button class="sh">Capçalera <span><span class="keys">title · duration · ribbon</span> <span class="chev">▾</span></span></button><div class="sb">
+        <div><label class="lab" for="f1">title</label><input id="f1" class="in" value="Old Town and Harbour Walk"></div>
+        <div style="display:flex;gap:12px"><div style="flex:1"><label class="lab" for="f2">duration</label><input id="f2" class="in" value="4 Hours"></div><div style="flex:1"><label class="lab" for="f3">ribbon</label><input id="f3" class="in" value="Tickets included"></div></div>
+      </div></div>
+
+      <div class="sec" id="sec-img"><button class="sh">Imatge <span><span class="keys">image · image_alt</span> <span class="chev">▾</span></span></button><div class="sb">
+        <div style="display:flex;gap:12px;align-items:center"><div class="ph" style="width:96px;height:72px;flex:none"></div><div style="display:flex;flex-direction:column;gap:8px;min-width:0"><code style="font:11px ui-monospace,Menlo,monospace;overflow-wrap:anywhere">images/tours/seniors/old-town-harbour.jpg</code><span style="display:flex;gap:8px"><button class="ghost" id="open-picker">Canviar</button><button class="ghost">Treure</button></span></div></div>
+        <div><label class="lab" for="f4">image_alt</label><input id="f4" class="in" value="Guide with a small group in the old town square"></div>
+      </div></div>
+
+      <div class="sec" id="sec-price"><button class="sh">Preu <span><span class="keys">price · price_per_person</span> <span class="chev">▾</span></span></button><div class="sb">
+        <div style="display:flex;gap:12px"><div style="flex:1"><label class="lab" for="p1">price <span class="keys">number</span></label><input id="p1" class="in" type="number" value="265"></div><div style="flex:1"><label class="lab" for="p2">price_per_person <span class="keys">number</span></label><input id="p2" class="in" type="number" value="65"></div></div>
+        <div style="font-size:12px;color:#4B5563">Aquests valors els fa servir el JavaScript del web; el que es veu a la pàgina (€395) és calculat. Aplicar → Hugo refresca i el web recalcula.</div>
+      </div></div>
+
+      <div class="sec" id="sec-body"><button class="sh">Text principal <span><span class="keys">:body</span> <span class="chev">▾</span></span></button><div class="sb">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span style="display:flex;gap:2px"><button class="ic" style="font-weight:700">B</button><button class="ic" style="font-style:italic;font-family:Georgia,serif">I</button><button class="ic" style="font-size:12px;font-weight:600">H2</button><button class="ic">🔗</button></span><span class="tabs"><button class="on" data-tab="vis">Visual</button><button data-tab="md">Markdown</button></span></div>
+        <div id="tab-vis" style="border:1px solid #D1D5DB;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.6;max-height:220px;overflow:auto"><p style="margin:0 0 10px">Two of the city's greatest neighbourhoods, explored at a pace that lets you truly take them in. This 4-hour private tour is designed for comfort and depth — no rushing, no crowds.</p><p style="margin:0">Inside the cathedral, you'll discover the vision behind a building that took <strong>two centuries</strong> to complete…</p></div>
+        <textarea id="tab-md" class="in hidden" rows="9" style="font:13px/1.6 ui-monospace,Menlo,monospace">Two of the city's greatest neighbourhoods, explored at a pace that lets you truly take them in. This 4-hour private tour is designed for comfort and depth — no rushing, no crowds.
+
+Inside the cathedral, you'll discover the vision behind a building that took **two centuries** to complete…</textarea>
+      </div></div>
+
+      <div class="sec" id="sec-details"><button class="sh">Detalls <span><span class="keys">details · 3</span> <span class="chev">▾</span></span></button><div class="sb">
+        <div class="row"><button class="ic" title="Arrossegar">⋮⋮</button><textarea class="in" rows="3" aria-label="details[0]">Discover two of the city’s most iconic neighbourhoods—the Old Town and the Harbour—through a carefully paced, immersive experience designed for comfort and enjoyment.</textarea><button class="ic" aria-label="Eliminar">✕</button></div>
+        <div class="row"><button class="ic" title="Arrossegar">⋮⋮</button><textarea class="in" rows="3" aria-label="details[1]">Step inside the cathedral and discover a space shaped by centuries of craftsmanship, where stained glass fills the interior with shifting light and color throughout the day.</textarea><button class="ic" aria-label="Eliminar">✕</button></div>
+        <div class="row"><button class="ic" title="Arrossegar">⋮⋮</button><textarea class="in" rows="2" aria-label="details[2]">Walk along the harbour front, where old warehouses and new architecture sit side by side.</textarea><button class="ic" aria-label="Eliminar">✕</button></div>
+        <button class="add">+ Afegir</button>
+      </div></div>
+
+      <div class="sec" id="sec-incl"><button class="sh">Inclou / No inclou <span><span class="keys">included · not_included</span> <span class="chev">▾</span></span></button><div class="sb">
+        <span class="lab" style="margin:0">included</span>
+        <div class="row"><button class="ic">⋮⋮</button><input class="in" value="Skip-the-line guided visit to the cathedral and the maritime museum"><button class="ic">✕</button></div>
+        <div class="row"><button class="ic">⋮⋮</button><input class="in" value="Entrance tickets to the cathedral and the maritime museum"><button class="ic">✕</button></div>
+        <div class="row"><button class="ic">⋮⋮</button><input class="in" value="Recommendations for the rest of your stay"><button class="ic">✕</button></div>
+        <button class="add">+ Afegir</button>
+        <span class="lab" style="margin:8px 0 0">not_included</span>
+        <div class="row"><button class="ic">⋮⋮</button><input class="in" value="Visit to the cathedral rooftop (optional upgrade)"><button class="ic">✕</button></div>
+        <button class="add">+ Afegir</button>
+      </div></div>
+
+      <div class="sec" id="sec-cta"><button class="sh">Botó <span><span class="keys">cta_label</span> <span class="chev">▾</span></span></button><div class="sb"><input class="in" value="Check availability" aria-label="cta_label"></div></div>
+
+      <div class="grp">No es veuen a la pàgina</div>
+      <div class="sec" id="sec-seo"><button class="sh">SEO i resums <span><span class="keys">seo_title · description · short_description</span> <span class="chev">▾</span></span></button><div class="sb">
+        <div><label class="lab" for="s1">seo_title <span class="keys" id="c1" style="color:#B45309"></span></label><input id="s1" class="in" data-max="60" data-counter="c1" value="Old Town & Harbour Private Walking Tour — 4 Hours — Example Tours"></div>
+        <div><label class="lab" for="s2">description <span class="keys" id="c2"></span></label><textarea id="s2" class="in" rows="3" data-max="160" data-counter="c2">Two classic neighbourhoods at a comfortable pace. Private tour with skip-the-line tickets and a café stop. Designed for senior travelers.</textarea></div>
+        <div><label class="lab" for="s3">short_description</label><textarea id="s3" class="in" rows="2">An elegant, unhurried walk through the city’s oldest streets. Experience its most iconic corners in comfort.</textarea></div>
+      </div></div>
+
+      <div class="grp">Avançat</div>
+      <div class="sec" id="sec-adv"><button class="sh">Avançat <span><span class="keys">code · audiences · aliases · duration_iso</span> <span class="chev">▾</span></span></button><div class="sb">
+        <div style="display:flex;gap:12px"><div style="flex:1"><label class="lab" for="a1">code</label><input id="a1" class="in" value="SEN-OT-HB"></div><div style="flex:1"><label class="lab" for="a2">duration_iso</label><input id="a2" class="in" value="PT4H"></div></div>
+        <div><span class="lab">audiences <span class="keys">list</span></span><div class="row" style="flex-wrap:wrap;gap:8px"><input class="in" value="seniors" style="flex:1"><button class="ic">✕</button></div><button class="add">+ Afegir</button></div>
+        <div><span class="lab">aliases <span class="keys">list</span></span><div class="row"><input class="in" value="/tours/seniors/old-town-and-harbour/"><button class="ic">✕</button></div></div>
+      </div></div>
+    </div>
+
+    <!-- IMAGE PICKER VIEW (replaces the form inside the panel) -->
+    <div id="picker" class="hidden" style="padding:16px 20px;flex-direction:column;gap:18px">
+      <div style="display:flex;align-items:center;gap:8px"><button class="ghost" id="close-picker">← Tornar</button><strong>Triar imatge · <span class="keys">image</span></strong></div>
+      <button class="ghost" style="height:120px;border-style:dashed;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%">Arrossega una foto aquí<span style="font-size:13px;color:#2563EB">o tria-la de l'ordinador</span><span style="font-size:11px;color:#4B5563">JPG, PNG, WebP</span></button>
+      <div style="display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid #E5E7EB;border-radius:10px">
+        <div style="display:flex;justify-content:space-between;font-size:12px"><code>IMG_4021.JPG → img-4021.jpg</code><span>60%</span></div>
+        <div style="height:6px;background:#E5E7EB;border-radius:3px"><div style="width:60%;height:6px;background:#2563EB;border-radius:3px"></div></div>
+        <span style="font-size:11px;color:#4B5563">Reduint a 2400 px i traient metadades (EXIF/GPS)…</span>
+      </div>
+      <span style="font-size:12px;font-weight:600">Existents <span class="keys">static/images/tours/seniors/</span></span>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+        <button class="tile pick"><span class="ph" style="height:64px"></span>old-town-harbour.jpg</button>
+        <button class="tile pick"><span class="ph" style="height:64px"></span>cathedral.jpg</button>
+        <button class="tile pick"><span class="ph" style="height:64px"></span>harbour.jpg</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid #E5E7EB"><button class="ghost">Cancel·lar</button><button class="pri">Aplicar</button></div>
+</aside>
+</div>
+
+<!-- ============ BOTTOM BAR ============ -->
+<div class="bar">
+  <span style="display:flex;align-items:center;gap:8px;font-weight:600"><span style="width:8px;height:8px;border-radius:50%;background:#34D399"></span>hugocms</span>
+  <span style="color:#D1D5DB">1 canvi sense guardar</span>
+  <button style="height:36px;padding:0 14px;border:1px solid #374151;background:transparent;color:#F9FAFB;border-radius:8px;cursor:pointer">Sortir del mode edició</button>
+  <button class="pri">Guardar</button>
+</div>
+
+<script>
+// Mockup-only behaviour.
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+function focusSection(id) {
+  $$('.sec').forEach(s => s.classList.remove('focus'));
+  $$('.cms-f').forEach(f => f.classList.toggle('act', f.dataset.sec === id));
+  const sec = $('#sec-' + id);
+  if (!sec) return;
+  showForm();
+  sec.classList.add('open', 'focus');
+  sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+$$('.sh').forEach(b => b.addEventListener('click', () => b.parentElement.classList.toggle('open')));
+$$('.cms-f').forEach(f => $('.cms-btn', f).addEventListener('click', () => focusSection(f.dataset.sec)));
+
+// Price preview: mimic the site's own JS (price + people * price_per_person).
+function recalc() {
+  const total = (parseFloat($('#p1').value) || 0) + 2 * (parseFloat($('#p2').value) || 0);
+  $('#site-total').textContent = '€' + total;
+}
+$('#p1').addEventListener('input', recalc);
+$('#p2').addEventListener('input', recalc);
+
+// Character counters for SEO fields.
+$$('[data-max]').forEach(el => {
+  const upd = () => {
+    const c = $('#' + el.dataset.counter), max = +el.dataset.max;
+    c.textContent = el.value.length + ' / ' + max;
+    c.style.color = el.value.length > max ? '#B45309' : '#4B5563';
+  };
+  el.addEventListener('input', upd); upd();
+});
+
+// Visual / Markdown tabs.
+$$('.tabs button').forEach(b => b.addEventListener('click', () => {
+  $$('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  $('#tab-vis').classList.toggle('hidden', b.dataset.tab !== 'vis');
+  $('#tab-md').classList.toggle('hidden', b.dataset.tab !== 'md');
+}));
+
+// Image picker view.
+function showForm() { $('#picker').classList.add('hidden'); $('#form').classList.remove('hidden'); }
+$('#open-picker').addEventListener('click', () => { $('#form').classList.add('hidden'); $('#picker').classList.remove('hidden'); $('#picker').style.display = 'flex'; });
+$('#close-picker').addEventListener('click', () => { $('#picker').style.display = ''; showForm(); });
+$$('.pick').forEach(t => t.addEventListener('click', () => { $('#picker').style.display = ''; showForm(); }));
+
+focusSection('price');
+</script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+{{ define "head" }}
+{{- /* Fields used only in <head>: seo_title (in baseof), description, code, duration_iso, audiences. */}}
+{{- $ld := dict
+  "@context" "https://schema.org"
+  "@type" "TouristTrip"
+  "name" .Title
+  "description" .Description
+  "identifier" .Params.code
+  "duration" .Params.duration_iso
+  "touristType" .Params.audiences
+  "offers" (dict "@type" "Offer" "price" .Params.price "priceCurrency" "EUR")
+}}
+<script type="application/ld+json">{{ $ld | jsonify | safeJS }}</script>
+{{ end }}
+
+{{ define "main" }}
+<article class="container tour section">
+  <header class="tour-head">
+    <h1 data-cms="title">{{ .Title }}</h1>
+    <div class="tour-tags">
+      <span class="duration" data-cms="duration">{{ .Params.duration }}</span>
+      {{- with .Params.ribbon }}
+      <span class="ribbon" data-cms="ribbon">{{ . }}</span>
+      {{- end }}
+    </div>
+  </header>
+
+  <div class="tour-top">
+    <img class="tour-img" src="{{ .Params.image | relURL }}" alt="{{ .Params.image_alt }}" data-cms="image">
+    {{- /* The total is computed by js/site.js from the data attributes. */}}
+    <div class="booking" data-booking data-price="{{ .Params.price }}" data-price-per-person="{{ .Params.price_per_person }}">
+      <div data-cms="price">
+        <div class="total" data-total>€{{ .Params.price }}</div>
+        <div class="muted">per group · private tour *</div>
+      </div>
+      <div class="muted small" data-cms="price_per_person">* base price + €{{ .Params.price_per_person }} per person</div>
+      <label class="label" for="people">Number of people</label>
+      <select id="people">{{ range seq 1 8 }}<option value="{{ . }}"{{ if eq . 2 }} selected{{ end }}>{{ . }}</option>{{ end }}</select>
+      <button class="cta" type="button" data-cms="cta_label">{{ .Params.cta_label }}</button>
+    </div>
+  </div>
+
+  <div class="prose" data-cms-body>{{ .Content }}</div>
+
+  {{- with .Params.details }}
+  <section class="details" data-cms="details">
+    <h2>Tour details</h2>
+    <ul>{{ range . }}<li>{{ . }}</li>{{ end }}</ul>
+  </section>
+  {{- end }}
+
+  <div class="incl">
+    <section data-cms="included">
+      <h3>Included</h3>
+      <ul class="check">{{ range .Params.included }}<li>{{ . }}</li>{{ end }}</ul>
+    </section>
+    <section data-cms="not_included">
+      <h3>Not included</h3>
+      <ul class="cross">{{ range .Params.not_included }}<li>{{ . }}</li>{{ end }}</ul>
+    </section>
+  </div>
+</article>
+{{ end }}
