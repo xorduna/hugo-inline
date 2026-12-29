@@ -180,6 +180,18 @@ func TestUploadDestinations(t *testing.T) {
 	if out["value"] != "images/tours/my-photo-2.png" {
 		t.Errorf("collision: %v", out)
 	}
+	// Image list: next to its last item.
+	os.WriteFile(filepath.Join(dir, "content/tours/g.md"), []byte("---\ngallery:\n  - images/galleries/a/one.jpg\n  - images/galleries/a/two.jpg\n---\n"), 0o644)
+	_, out = upload(t, srv.URL+Prefix+"/upload?file=tours/g.md&path=gallery", "new.png", png1.Bytes())
+	if out["value"] != "images/galleries/a/new.png" {
+		t.Errorf("gallery: %v", out)
+	}
+	// List of objects: next to the last item's image.
+	os.WriteFile(filepath.Join(dir, "content/tours/o.md"), []byte("---\nteam:\n  - name: A\n    photo: images/team/a.jpg\n  - name: B\n---\n"), 0o644)
+	_, out = upload(t, srv.URL+Prefix+"/upload?file=tours/o.md&path=team", "b.png", png1.Bytes())
+	if out["value"] != "images/team/b.png" {
+		t.Errorf("objects: %v", out)
+	}
 	// Bundle: bare file name next to index.md.
 	_, out = upload(t, srv.URL+Prefix+"/upload?file=services/s/index.md&path=image", "x.png", png1.Bytes())
 	if out["value"] != "x.png" {
@@ -242,5 +254,42 @@ func TestFiles(t *testing.T) {
 	_, out, _ = do(t, "GET", srv.URL+Prefix+"/files?url=/new/", nil, nil)
 	if out["files"].(map[string]any)["/new/"] != "new.md" || calls != 2 {
 		t.Errorf("%v, %d calls", out, calls)
+	}
+}
+
+// A site that keeps its images as Hugo resources in assets/images.
+func TestAssetsImages(t *testing.T) {
+	dir := t.TempDir()
+	for rel, s := range map[string]string{
+		"content/park.md":                          "---\ngallery:\n  - images/galleries/park/one.jpg\n  - images/galleries/park/two two.jpg\n---\n",
+		"assets/images/galleries/park/one.jpg":     "jpg",
+		"assets/images/galleries/park/two two.jpg": "jpg",
+	} {
+		p := filepath.Join(dir, rel)
+		os.MkdirAll(filepath.Dir(p), 0o755)
+		os.WriteFile(p, []byte(s), 0o644)
+	}
+	srv := httptest.NewServer(New(Config{Site: dir, ImagesDir: filepath.Join("static", "images")}).Handler())
+	defer srv.Close()
+
+	resp, _ := http.Get(srv.URL + Prefix + "/media?file=park.md&value=" + url.QueryEscape("images/galleries/park/two two.jpg"))
+	if resp.StatusCode != 200 {
+		t.Errorf("assets media %d", resp.StatusCode)
+	}
+	_, out, _ := do(t, "GET", srv.URL+Prefix+"/images?file=park.md&path=gallery", nil, nil)
+	if out["uploadDir"] != "assets/images/galleries/park" {
+		t.Errorf("uploadDir %v", out["uploadDir"])
+	}
+	if first := out["images"].([]any)[0].(map[string]any); first["value"] != "images/galleries/park/one.jpg" {
+		t.Errorf("value relative to assets/, got %v", first["value"])
+	}
+	var png1 bytes.Buffer
+	png.Encode(&png1, image.NewRGBA(image.Rect(0, 0, 4, 4)))
+	_, up := upload(t, srv.URL+Prefix+"/upload?file=park.md&path=gallery", "new.png", png1.Bytes())
+	if up["value"] != "images/galleries/park/new.png" {
+		t.Errorf("upload %v", up)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "assets/images/galleries/park/new.png")); err != nil {
+		t.Error(err)
 	}
 }

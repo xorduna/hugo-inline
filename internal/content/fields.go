@@ -19,6 +19,7 @@ const (
 	TypeImage    = "image"
 	TypeList     = "list"
 	TypeReadonly = "readonly"
+	TypeObject   = "object" // item type of a list of one-level mappings
 )
 
 var validTypes = map[string]bool{
@@ -35,11 +36,18 @@ const (
 
 // Field is one editable value of the frontmatter, flattened to a dotted path.
 type Field struct {
-	Path     string `json:"path"`
-	Type     string `json:"type"`
-	ItemType string `json:"itemType,omitempty"`
-	Value    any    `json:"value"`
-	Group    string `json:"group"`
+	Path     string    `json:"path"`
+	Type     string    `json:"type"`
+	ItemType string    `json:"itemType,omitempty"`
+	Keys     []ItemKey `json:"keys,omitempty"` // the keys of TypeObject items
+	Value    any       `json:"value"`
+	Group    string    `json:"group"`
+}
+
+// ItemKey is one key of the items of a list of objects, in file order.
+type ItemKey struct {
+	Key  string `json:"key"`
+	Type string `json:"type"`
 }
 
 // Hint is a type override and an "is on the page" marker from the template.
@@ -75,6 +83,9 @@ func InferType(key string, n *yaml.Node) (typ, itemType string) {
 		if len(n.Content) == 0 {
 			return TypeList, inferScalar(singular(key), &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str"})
 		}
+		if _, ok := objectKeys(n); ok {
+			return TypeList, TypeObject
+		}
 		item := ""
 		for _, c := range n.Content {
 			if c.Kind != yaml.ScalarNode {
@@ -89,6 +100,34 @@ func InferType(key string, n *yaml.Node) (typ, itemType string) {
 		return TypeList, item
 	}
 	return TypeReadonly, ""
+}
+
+// objectKeys returns the keys of a list whose items are all one-level
+// mappings of scalars, with the editor type of each key.
+func objectKeys(n *yaml.Node) ([]ItemKey, bool) {
+	var keys []ItemKey
+	index := map[string]int{}
+	for _, item := range n.Content {
+		if item.Kind != yaml.MappingNode || item.Anchor != "" {
+			return nil, false
+		}
+		for i := 0; i+1 < len(item.Content); i += 2 {
+			k, v := item.Content[i].Value, item.Content[i+1]
+			if v.Kind != yaml.ScalarNode || v.Anchor != "" {
+				return nil, false
+			}
+			t := inferScalar(k, v)
+			j, seen := index[k]
+			switch {
+			case !seen:
+				index[k] = len(keys)
+				keys = append(keys, ItemKey{Key: k, Type: t})
+			case keys[j].Type == TypeText && v.Value != "":
+				keys[j].Type = t // a longer text, or an image after an empty value
+			}
+		}
+	}
+	return keys, len(n.Content) > 0
 }
 
 func singular(key string) string { return strings.TrimSuffix(key, "s") }
@@ -155,6 +194,9 @@ func (d *Doc) Fields(hints []Hint) []Field {
 			if t := hintType[path]; t != "" && t != f.Type && compatible(t, val) {
 				f.Type = t
 			}
+			if f.Type == TypeList && f.ItemType == TypeObject {
+				f.Keys, _ = objectKeys(val)
+			}
 			f.Value = nodeValue(val, f.Type)
 			fields = append(fields, f)
 			seen[path] = true
@@ -213,6 +255,14 @@ func nodeValue(n *yaml.Node, typ string) any {
 	case TypeList:
 		items := []any{}
 		for _, c := range n.Content {
+			if c.Kind == yaml.MappingNode {
+				m := map[string]any{}
+				for i := 0; i+1 < len(c.Content); i += 2 {
+					m[c.Content[i].Value] = scalarValue(c.Content[i+1])
+				}
+				items = append(items, m)
+				continue
+			}
 			items = append(items, scalarValue(c))
 		}
 		return items

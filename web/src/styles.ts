@@ -59,6 +59,10 @@ export const css = `
 .hi-pre { margin: 0; padding: 10px 12px; background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 8px; font: 12px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
 .hi-image { display: flex; gap: 12px; align-items: center; }
 .hi-thumb { width: 96px; height: 72px; flex: none; border-radius: 8px; background: #F3F4F6; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid #E5E7EB; }
+.hi-obj { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid #E5E7EB; border-radius: 8px; background: #fff; }
+.hi-obj-field { display: flex; flex-direction: column; gap: 4px; }
+.hi-thumb-sm { width: 64px; height: 48px; }
+.hi-row .hi-image-side .hi-code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hi-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .hi-image-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .hi-list { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }

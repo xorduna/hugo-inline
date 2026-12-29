@@ -1,6 +1,7 @@
 package content
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -32,7 +33,9 @@ func TestInferType(t *testing.T) {
 		{`[1, 2]`, "sizes", TypeList, TypeNumber},
 		{`[a.jpg, b.jpg]`, "gallery", TypeList, TypeImage},
 		{`[]`, "tags", TypeList, TypeText},
-		{`[{name: a}]`, "team", TypeReadonly, ""},
+		{`[{name: a}]`, "team", TypeList, TypeObject},
+		{`[{name: a, tags: [x]}]`, "team", TypeReadonly, ""}, // nested values
+		{`[{name: a}, b]`, "team", TypeReadonly, ""},         // mixed items
 		{`~`, "subtitle", TypeText, ""},
 	}
 	for _, c := range cases {
@@ -44,6 +47,16 @@ func TestInferType(t *testing.T) {
 		if typ != c.typ || item != c.item {
 			t.Errorf("%s=%s: got %s/%s, want %s/%s", c.key, c.yaml, typ, item, c.typ, c.item)
 		}
+	}
+}
+
+func TestObjectKeys(t *testing.T) {
+	var doc yaml.Node
+	yaml.Unmarshal([]byte("- {title: A, text: '', photo: ''}\n- {title: B, text: 'a very long text that goes on and on and on and on and on and on and on and on and on and on and on and on', photo: b.jpg, price: 3}\n"), &doc)
+	keys, ok := objectKeys(doc.Content[0])
+	want := []ItemKey{{"title", TypeText}, {"text", TypeTextarea}, {"photo", TypeImage}, {"price", TypeNumber}}
+	if !ok || fmt.Sprint(keys) != fmt.Sprint(want) {
+		t.Errorf("got %v, want %v", keys, want)
 	}
 }
 
@@ -67,7 +80,7 @@ func TestFields(t *testing.T) {
 		"featured":   {TypeBool, GroupOther},
 		"date":       {TypeDate, GroupAdvanced},
 		"tags":       {TypeList, GroupOther},
-		"team":       {TypeReadonly, GroupOther},
+		"team":       {TypeList, GroupOther},
 		"missing":    {TypeImage, GroupPage},
 	}
 	for p, w := range want {
@@ -82,6 +95,9 @@ func TestFields(t *testing.T) {
 	}
 	if v := byPath["count"].Value; v != int64(3) {
 		t.Errorf("count value %#v", v)
+	}
+	if team := byPath["team"]; team.ItemType != TypeObject || len(team.Keys) == 0 {
+		t.Errorf("team: %+v", team)
 	}
 	if fields[0].Path != "title" {
 		t.Errorf("fields must keep file order, first is %s", fields[0].Path)

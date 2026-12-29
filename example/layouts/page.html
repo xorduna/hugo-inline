@@ -16,6 +16,23 @@
   {{- with partial "image-src.html" (dict "page" . "value" .Params.image) }}
   <img class="wide" src="{{ . }}" alt="{{ $.Params.image_alt | default $.Title }}" data-cms="image">
   {{- end }}
+  {{- with .Params.highlights }}
+  <ul class="highlights" data-cms="highlights">
+    {{- range . }}
+    <li>
+      {{- with partial "image-src.html" (dict "page" $ "value" .image) }}<img src="{{ . }}" alt="">{{ end }}
+      <strong>{{ .title }}</strong> {{ .text }}
+    </li>
+    {{- end }}
+  </ul>
+  {{- end }}
   <div class="prose" data-cms-body>{{ .Content }}</div>
+  {{- with .Params.gallery }}
+  <div class="gallery" data-cms="gallery">
+    {{- range . }}{{ with partial "image-src.html" (dict "page" $ "value" .) }}
+    <img src="{{ . }}" alt="" loading="lazy">
+    {{- end }}{{ end }}
+  </div>
+  {{- end }}
 </article>
 {{ end }}

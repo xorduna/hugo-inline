@@ -4,6 +4,13 @@ subtitle: "Local guides, small groups, no rush."
 image: images/about/team.jpg
 image_alt: "The team on a sunny morning"
 description: "Who we are and how we guide."
+highlights:
+  - title: "Small groups"
+    text: "Never more than twelve people, so everyone can hear and ask."
+    image: images/about/team.jpg
+  - title: "Local guides"
+    text: "Born or living here for more than ten years."
+    image: images/home/hero.jpg
 ---
 
 We started **Walk the City** because we wanted tours that feel like a walk with a friend who happens to know every corner.

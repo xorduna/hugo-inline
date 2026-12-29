@@ -144,7 +144,8 @@ func mapGet(m *yaml.Node, key string) *yaml.Node {
 }
 
 // Set changes the value at path. value comes from JSON decoded with
-// UseNumber: string, json.Number, bool, nil or []any of those.
+// UseNumber: string, json.Number, bool, nil, or []any of those or of
+// map[string]any of those (a list of objects).
 // Missing keys (also intermediate mappings) are created.
 func (d *Doc) Set(path string, value any) error {
 	if path == BodyPath {
@@ -217,6 +218,14 @@ func (d *Doc) setList(top string, n *yaml.Node, items []any) error {
 	}
 	content := make([]*yaml.Node, 0, len(items))
 	for i, v := range items {
+		if m, ok := v.(map[string]any); ok {
+			item, err := objectNode(old, i, m)
+			if err != nil {
+				return fmt.Errorf("item %d: %w", i, err)
+			}
+			content = append(content, item)
+			continue
+		}
 		var item *yaml.Node
 		switch {
 		case i < len(old) && old[i].Kind == yaml.ScalarNode:
@@ -232,19 +241,103 @@ func (d *Doc) setList(top string, n *yaml.Node, items []any) error {
 		}
 		content = append(content, item)
 	}
-	if !sameScalars(old, content) {
+	if !sameNodes(old, content) {
 		n.Content = content
 		d.changed[top] = true
 	}
 	return nil
 }
 
-func sameScalars(a, b []*yaml.Node) bool {
+// objectNode builds item i of a list of objects from m. It reuses the old
+// item at i (comments, flow style, quoting of each value) and takes the key
+// order and the quoting of new values from the other items.
+func objectNode(old []*yaml.Node, i int, m map[string]any) (*yaml.Node, error) {
+	item := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
+	if i < len(old) && old[i].Kind == yaml.MappingNode {
+		cp := *old[i]
+		item = &cp
+	}
+	// Key order: this item's, then the other items', then the rest sorted.
+	var order []string
+	seen := map[string]bool{}
+	addKeys := func(n *yaml.Node) {
+		if n.Kind != yaml.MappingNode {
+			return
+		}
+		for j := 0; j+1 < len(n.Content); j += 2 {
+			if k := n.Content[j].Value; !seen[k] {
+				seen[k] = true
+				order = append(order, k)
+			}
+		}
+	}
+	addKeys(item)
+	for _, o := range old {
+		addKeys(o)
+	}
+	var rest []string
+	for k := range m {
+		if !seen[k] {
+			rest = append(rest, k)
+		}
+	}
+	sort.Strings(rest)
+	order = append(order, rest...)
+
+	var content []*yaml.Node
+	for _, k := range order {
+		v, ok := m[k]
+		if !ok {
+			continue // removed key
+		}
+		switch v.(type) {
+		case []any, map[string]any:
+			return nil, fmt.Errorf("%q: nested values are not supported", k)
+		}
+		key, val := pairIn(item, k)
+		if key == nil {
+			key = &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: k}
+			val = &yaml.Node{Kind: yaml.ScalarNode}
+			for _, o := range old {
+				if _, ov := pairIn(o, k); ov != nil {
+					val.Style = ov.Style
+					break
+				}
+			}
+		} else {
+			cp := *val
+			val = &cp
+		}
+		if err := setScalar(val, v); err != nil {
+			return nil, fmt.Errorf("%q: %w", k, err)
+		}
+		content = append(content, key, val)
+	}
+	item.Content = content
+	return item, nil
+}
+
+// pairIn returns the key and scalar value nodes of k in mapping n.
+func pairIn(n *yaml.Node, k string) (*yaml.Node, *yaml.Node) {
+	if n.Kind != yaml.MappingNode {
+		return nil, nil
+	}
+	for j := 0; j+1 < len(n.Content); j += 2 {
+		if n.Content[j].Value == k && n.Content[j+1].Kind == yaml.ScalarNode {
+			return n.Content[j], n.Content[j+1]
+		}
+	}
+	return nil, nil
+}
+
+// sameNodes reports whether two node lists hold the same values.
+func sameNodes(a, b []*yaml.Node) bool {
 	if len(a) != len(b) {
 		return false
 	}
 	for i := range a {
-		if a[i].Kind != yaml.ScalarNode || a[i].Value != b[i].Value || a[i].Tag != b[i].Tag {
+		if a[i].Kind != b[i].Kind || a[i].Value != b[i].Value || a[i].Tag != b[i].Tag ||
+			!sameNodes(a[i].Content, b[i].Content) {
 			return false
 		}
 	}

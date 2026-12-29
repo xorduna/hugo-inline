@@ -9,6 +9,8 @@ export interface PanelState {
   advancedOpen: boolean;
   scrollTop: number;
   picker?: string | null;
+  pickerIndex?: number | null; // item of an image list, or null for the whole field
+  pickerKey?: string | null; // key of that item, for a list of objects
   etag?: string;
   draft?: Record<string, Value>;
   applied?: boolean;

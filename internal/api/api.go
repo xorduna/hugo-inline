@@ -16,6 +16,8 @@ import (
 	"strings"
 	"sync"
 
+	"gopkg.in/yaml.v3"
+
 	"hugo-inline/internal/content"
 	"hugo-inline/internal/gitops"
 	"hugo-inline/internal/media"
@@ -41,7 +43,7 @@ type Server struct {
 	cfg     Config
 	store   *content.Store
 	repo    *gitops.Repo
-	static  string // absolute static directory
+	root    string // absolute static/ or assets/: image values are relative to it
 	content string // absolute content directory
 
 	pagesMu sync.Mutex
@@ -53,6 +55,12 @@ func New(cfg Config) *Server {
 	if cfg.ImagesDir == "" {
 		cfg.ImagesDir = filepath.Join("static", "images")
 	}
+	// Sites that keep their images as Hugo resources (assets/images, used with
+	// resources.Get) and have no static/images: use that folder by default.
+	if cfg.ImagesDir == filepath.Join("static", "images") &&
+		!isDir(filepath.Join(cfg.Site, "static", "images")) && isDir(filepath.Join(cfg.Site, "assets", "images")) {
+		cfg.ImagesDir = filepath.Join("assets", "images")
+	}
 	if cfg.MaxUpload == 0 {
 		cfg.MaxUpload = 15 << 20
 	}
@@ -63,7 +71,7 @@ func New(cfg Config) *Server {
 		cfg:     cfg,
 		store:   &content.Store{Dir: contentDir},
 		repo:    &gitops.Repo{Site: cfg.Site, Paths: []string{"content", filepath.ToSlash(cfg.ImagesDir)}},
-		static:  filepath.Join(cfg.Site, "static"),
+		root:    filepath.Join(cfg.Site, strings.Split(filepath.ToSlash(cfg.ImagesDir), "/")[0]),
 		content: contentDir,
 	}
 }
@@ -231,11 +239,16 @@ func (s *Server) mediaURL(file, value string) string {
 	return Prefix + "/media?file=" + url.QueryEscape(file) + "&value=" + url.QueryEscape(value)
 }
 
+func isDir(p string) bool {
+	fi, err := os.Stat(p)
+	return err == nil && fi.IsDir()
+}
+
 // isBundle reports whether a content file is a leaf page bundle.
 func isBundle(file string) bool { return path.Base(file) == "index.md" }
 
 // resolveMedia finds the file on disk for an image value as Hugo would:
-// a page bundle resource first, then a file under static/.
+// a page bundle resource first, then a file under static/ or assets/.
 func (s *Server) resolveMedia(file, value string) (string, bool) {
 	if !media.ImageExts[strings.ToLower(path.Ext(value))] {
 		return "", false
@@ -248,7 +261,10 @@ func (s *Server) resolveMedia(file, value string) (string, bool) {
 	if !strings.HasPrefix(value, "/") {
 		candidates = append(candidates, filepath.Join(filepath.Dir(full), filepath.FromSlash(value)))
 	}
-	candidates = append(candidates, filepath.Join(s.static, filepath.FromSlash(strings.TrimPrefix(value, "/"))))
+	rel := filepath.FromSlash(strings.TrimPrefix(value, "/"))
+	for _, root := range []string{s.root, filepath.Join(s.cfg.Site, "static"), filepath.Join(s.cfg.Site, "assets")} {
+		candidates = append(candidates, filepath.Join(root, rel))
+	}
 	for _, c := range candidates {
 		c = filepath.Clean(c)
 		if !content.Within(s.cfg.Site, c) {
@@ -329,7 +345,7 @@ func (s *Server) getImages(w http.ResponseWriter, r *http.Request) {
 	}
 	slash := strings.HasPrefix(current, "/")
 	walkImages(filepath.Join(s.cfg.Site, s.cfg.ImagesDir), func(abs string) {
-		v := filepath.ToSlash(relTo(s.static, abs))
+		v := filepath.ToSlash(relTo(s.root, abs))
 		if slash {
 			v = "/" + v
 		}
@@ -371,7 +387,9 @@ func walkImages(dir string, fn func(abs string)) {
 	})
 }
 
-// currentValue returns the string value of a field, or "".
+// currentValue returns the string value of a field, or "". For a list it
+// returns the last item (or the last item's image, for a list of objects),
+// so a new gallery image goes next to the others.
 func (s *Server) currentValue(full, fieldPath string) string {
 	if fieldPath == "" {
 		return ""
@@ -384,15 +402,31 @@ func (s *Server) currentValue(full, fieldPath string) string {
 	if err != nil {
 		return ""
 	}
-	if n := doc.Lookup(fieldPath); n != nil {
-		return n.Value
+	n := doc.Lookup(fieldPath)
+	if n == nil {
+		return ""
 	}
-	return ""
+	if n.Kind == yaml.SequenceNode {
+		for i := len(n.Content) - 1; i >= 0; i-- {
+			item := n.Content[i]
+			if item.Value != "" {
+				return item.Value
+			}
+			// A list of objects: the item's image, if it has one.
+			for j := 1; j < len(item.Content); j += 2 {
+				if v := item.Content[j].Value; media.ImageExts[strings.ToLower(path.Ext(v))] {
+					return v
+				}
+			}
+		}
+		return ""
+	}
+	return n.Value
 }
 
 // uploadDir decides where an uploaded image goes and how its value is
 // written: next to a page bundle (bare file name), or in the images folder
-// (path relative to static/, in the style of the current value).
+// (path relative to static/ or assets/, in the style of the current value).
 func (s *Server) uploadDir(file, full, current string) (dir string, valueFor func(name string) string) {
 	if isBundle(file) {
 		return filepath.Dir(full), func(name string) string { return name }
@@ -400,14 +434,14 @@ func (s *Server) uploadDir(file, full, current string) (dir string, valueFor fun
 	dir = filepath.Join(s.cfg.Site, s.cfg.ImagesDir)
 	slash := strings.HasPrefix(current, "/")
 	if current != "" && !strings.Contains(current, "://") {
-		// Keep using the folder of the current image if it is a static one.
-		cand := filepath.Clean(filepath.Join(s.static, filepath.FromSlash(path.Dir(strings.TrimPrefix(current, "/")))))
+		// Keep using the folder of the current image if it is in the images folder.
+		cand := filepath.Clean(filepath.Join(s.root, filepath.FromSlash(path.Dir(strings.TrimPrefix(current, "/")))))
 		if content.Within(dir, cand) {
 			dir = cand
 		}
 	}
 	return dir, func(name string) string {
-		v := filepath.ToSlash(relTo(s.static, filepath.Join(dir, name)))
+		v := filepath.ToSlash(relTo(s.root, filepath.Join(dir, name)))
 		if slash {
 			v = "/" + v
 		}

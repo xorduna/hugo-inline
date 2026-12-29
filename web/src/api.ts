@@ -2,14 +2,21 @@
 export const API = "/__cms/api/v1";
 
 export type FieldType =
-  | "text" | "textarea" | "markdown" | "number" | "bool" | "date" | "image" | "list" | "readonly";
+  | "text" | "textarea" | "markdown" | "number" | "bool" | "date" | "image" | "list" | "readonly"
+  | "object"; // item type of a list of objects
 
-export type Value = string | number | boolean | null | Value[];
+export type Value = string | number | boolean | null | Value[] | { [key: string]: Value };
+
+export interface ItemKey {
+  key: string;
+  type: FieldType;
+}
 
 export interface Field {
   path: string;
   type: FieldType;
   itemType?: FieldType;
+  keys?: ItemKey[]; // the keys of "object" items, in file order
   value: Value;
   group: "page" | "other" | "advanced";
 }
@@ -79,6 +86,9 @@ export const api = {
     }),
   images: (file: string, path: string) => call<Images>("/images?" + q({ file, path })),
   uploadURL: (file: string, path: string) => API + "/upload?" + q({ file, path }),
+  // Same as the server's mediaURL: remote images are used as they are.
+  mediaURL: (file: string, value: string) =>
+    /^https?:\/\//.test(value) ? value : API + "/media?" + q({ file, value }),
   status: () => call<Status>("/status"),
   save: () => call<{ commit: string; files: string[]; pushed: boolean }>("/save", { method: "POST" }),
 };

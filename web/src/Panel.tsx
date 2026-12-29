@@ -47,6 +47,8 @@ export function Panel({ file, focus, onClose, onDirtyChange, onApplied, onActive
   const [open, setOpen] = useState<string[]>(restored.current?.open ?? []);
   const [advancedOpen, setAdvancedOpen] = useState(restored.current?.advancedOpen ?? false);
   const [picker, setPicker] = useState<string | null>(restored.current?.picker ?? null);
+  const [pickerIndex, setPickerIndex] = useState<number | null>(restored.current?.pickerIndex ?? null);
+  const [pickerKey, setPickerKey] = useState<string | null>(restored.current?.pickerKey ?? null);
   const [highlight, setHighlight] = useState<string | null>(null);
   const [previews, setPreviews] = useState<Record<string, string>>({});
   const [applying, setApplying] = useState(false);
@@ -111,11 +113,11 @@ export function Panel({ file, focus, onClose, onDirtyChange, onApplied, onActive
     if (!page) return;
     const prev = loadPanel();
     savePanel({
-      file, focusPath: focus?.path, open, advancedOpen, picker, etag: page.etag, draft,
+      file, focusPath: focus?.path, open, advancedOpen, picker, pickerIndex, pickerKey, etag: page.etag, draft,
       scrollTop: scrollRef.current?.scrollTop ?? 0,
       applied: prev?.file === file ? prev.applied : false,
     });
-  }, [file, page, open, advancedOpen, picker, draft, focus]);
+  }, [file, page, open, advancedOpen, picker, pickerIndex, pickerKey, draft, focus]);
 
   // Focus a field: open its section, highlight it and scroll to it.
   useEffect(() => {
@@ -149,6 +151,15 @@ export function Panel({ file, focus, onClose, onDirtyChange, onApplied, onActive
       else next[path] = v;
       return next;
     });
+
+  // The value the picker replaces: the field, an item of an image list, or
+  // a key of an item of a list of objects.
+  const pickerItem = () => {
+    const v = picker ? value(picker) : null;
+    if (pickerIndex === null || !Array.isArray(v)) return v;
+    const item = v[pickerIndex];
+    return pickerKey !== null && item && typeof item === "object" && !Array.isArray(item) ? item[pickerKey] : item;
+  };
 
   const apply = async () => {
     if (!page || !dirty) return;
@@ -212,7 +223,8 @@ export function Panel({ file, focus, onClose, onDirtyChange, onApplied, onActive
           <div className="hi-sec-body" onFocusCapture={() => activate(s.key)}>
             {s.fields.map((f) => (
               <FieldEditor key={f.path} field={f} value={value(f.path)} preview={previews[f.path]}
-                onChange={(v) => change(f.path, v)} onPickImage={() => setPicker(f.path)} />
+                onChange={(v) => change(f.path, v)} mediaURL={(v) => api.mediaURL(file, v)}
+                onPickImage={(i, k) => { setPicker(f.path); setPickerIndex(i ?? null); setPickerKey(k ?? null); }} />
             ))}
           </div>
         ),
@@ -235,11 +247,20 @@ export function Panel({ file, focus, onClose, onDirtyChange, onApplied, onActive
         {!page ? (
           <div className="hi-center"><Spin /></div>
         ) : picker ? (
-          <ImagePicker file={file} path={picker} current={String(value(picker) ?? "")}
+          <ImagePicker file={file} path={picker} current={String(pickerItem() ?? "")}
             onBack={() => setPicker(null)}
             onPick={(v, url) => {
-              change(picker, v);
-              setPreviews((p) => ({ ...p, [picker]: url }));
+              if (pickerIndex === null) {
+                change(picker, v);
+                setPreviews((p) => ({ ...p, [picker]: url }));
+              } else {
+                // An item of an image list; the index past the end adds one.
+                const list = [...(Array.isArray(value(picker)) ? (value(picker) as Value[]) : [])];
+                const item = list[pickerIndex];
+                list[pickerIndex] = pickerKey === null ? v
+                  : { ...(item && typeof item === "object" && !Array.isArray(item) ? item : {}), [pickerKey]: v };
+                change(picker, list);
+              }
               setPicker(null);
             }} />
         ) : (

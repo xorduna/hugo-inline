@@ -51,7 +51,7 @@ make gui                  # or run it from source
 | `--hugo-port` | `1314` | port of the internal `hugo server` (always on 127.0.0.1) |
 | `--lang` | `en` | UI language: `en` or `ca` |
 | `--panel` | `overlay` | `overlay`: the panel covers the right side of the page; `push`: the page shrinks to make room |
-| `--images-dir` | `static/images` | where uploads go for pages that are not page bundles |
+| `--images-dir` | `static/images` | where uploads go for pages that are not page bundles; `assets/images` if the site has only that one (Hugo resources). Image values are relative to its top folder (`static/` or `assets/`) |
 | `--max-upload-mb` | `15` | maximum upload size |
 | `--git-push` | `false` | run `git push` after each Save |
 
@@ -127,8 +127,9 @@ Inferred from the YAML (and the page, for Markdown), unless the mark forces it (
 | `textarea` | string longer than ~100 chars or multi-line | auto-growing textarea |
 | `text` | other strings | input |
 | `list` | list of scalars | rows with up/down, delete, add |
+| `list · object` | list of one-level maps (`- title: … text: …`) | one card per item, an editor per key; up/down, delete, add |
 | `markdown` | the body, an element with rendered Markdown inside, or `:markdown` | tabs: Rendered (preview), Visual (WYSIWYG, [Tiptap](https://tiptap.dev)), Raw. An edit in Visual rewrites that field in Tiptap's Markdown style |
-| `readonly` | lists of maps, aliases… | YAML shown, not editable yet |
+| `readonly` | nested lists of maps, aliases… | YAML shown, not editable yet |
 
 ## How files are written
 
@@ -156,6 +157,9 @@ File names are slugified, with `-2`, `-3`… on collisions.
   field gets the bare file name.
 - Other pages: stored in `--images-dir` (or in the folder of the current image), the field
   gets a path in the same style as the current value (`images/tours/x.jpg`).
+- Lists of images (a `gallery:` of paths) get a thumbnail and the same picker per item;
+  a new image goes to the folder of the list's last one.
+- Previews find images in the page bundle, `static/` and `assets/`.
 - Remove only clears the field; files are never deleted.
 - HEIC is not supported yet (export as JPEG).
 
